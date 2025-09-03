@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+
+# Entornos
+.venv/
+env/
+venv/
+
+# Otros
+*.log
