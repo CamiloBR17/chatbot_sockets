@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MS.SMITH — Chat Web</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="chat-container">
+    <div class="chat-header">
+      <img src="{{ url_for('static', filename='img/avatar.gif') }}" alt="avatar">
+      <h1>MS.SMITH — Copilot Web</h1>
+      <a class="chip" href="/tres_rayas" target="_blank">Abrir Tres Rayas</a>
+    </div>
+
+    <div id="chat" class="chat-body">
+      <div class="message bot">
+        👋 Hola, soy <b>MS.SMITH</b>. Dime <i>"jugar tres rayas"</i> para abrir el juego.
+      </div>
+    </div>
+
+    <div class="chat-footer">
+      <input id="msg" type="text" placeholder="Escribe un mensaje y presiona Enter…" autocomplete="off">
+      <button id="sendBtn">Enviar ▶</button>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+</body>
+</html>

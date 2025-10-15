@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tres Rayas — IA (Minimax)</title>
+  <style>
+    :root{
+      --ui:#0b0f19; --card:#0e1626; --chat:#0c1222;
+      --line:#1e2a46; --txt:#eaf0f8; --muted:#9fb2c7;
+      --accent:#67e8f9; --accent2:#a78bfa; --win:#22c55e; --lose:#f87171;
+      --x-color:#f9fafb;    /* X blanca */
+      --o-color:#f87171;    /* O roja  */
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{
+      font-family: ui-sans-serif, system-ui, Segoe UI, Inter, Roboto, Arial;
+      color:var(--txt);
+      background:
+        radial-gradient(800px 600px at 10% 0%, #131a31 0%, transparent 60%),
+        radial-gradient(900px 700px at 100% 0%, #121735 0%, transparent 60%),
+        linear-gradient(180deg, #0a0f1c 0%, var(--ui) 100%);
+    }
+    .wrap{min-height:100%;display:grid;place-items:center;padding:24px}
+    .card{
+      width:min(860px,95vw); border:1px solid var(--line);
+      background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border-radius:18px; padding:18px 18px 22px;
+      box-shadow:0 18px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+      backdrop-filter: blur(8px);
+    }
+    header{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+    .logo{
+      width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+      color:#08141c;font-weight:900;background:linear-gradient(135deg,var(--accent), var(--accent2));
+      box-shadow:0 10px 24px rgba(103,232,249,.25)
+    }
+    h1{margin:0;font-size:clamp(18px,2.4vw,22px)}
+    .sub{color:var(--muted);font-size:13px;margin-top:2px}
+    .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+    .badge{border:1px solid var(--line);background:rgba(255,255,255,.06);
+      padding:6px 10px;border-radius:999px;color:var(--muted);font-size:13px}
+    #status{font-weight:700}
+
+    /* ===== TABLERO 3×3 ===== */
+    .board-wrap{position:relative;display:grid;place-items:center}
+    .board{
+      margin:14px auto 8px; display:grid;
+      grid-template-columns: repeat(3, 130px); grid-template-rows: repeat(3, 130px);
+      gap:14px; justify-content:center;
+    }
+    .cell{
+      border-radius:18px; border:1px solid var(--line);
+      background: linear-gradient(180deg, var(--card), var(--chat));
+      display:grid; place-items:center;
+      font-size:68px; font-weight:900; letter-spacing:1px;
+      cursor:pointer; user-select:none;
+      box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
+      transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease, color .25s ease;
+    }
+    .cell:hover{ transform: translateY(-2px); border-color:var(--accent); box-shadow:0 16px 28px rgba(103,232,249,.18)}
+    .cell:disabled{ opacity:.9; cursor:default; transform:none; box-shadow:none }
+
+    /* Colores de marcas */
+    .cell[data-mark="X"] { color: var(--x-color); text-shadow: 0 0 10px rgba(255,255,255,.35); }
+    .cell[data-mark="O"] { color: var(--o-color); text-shadow: 0 0 12px rgba(248,113,113,.35); }
+
+    /* Animación pop al aparecer */
+    @keyframes popIn { 0%{transform:scale(.60);opacity:0;filter:brightness(1.2)}
+                       60%{transform:scale(1.12);opacity:1}
+                       85%{transform:scale(.98)}
+                       100%{transform:scale(1)} }
+    .cell.pop { animation: popIn .22s ease-out; }
+
+    /* Efecto celdas ganadoras */
+    @keyframes winPulse { 0%,100%{ box-shadow:0 0 0 rgba(34,197,94,0)}
+                          50%{ box-shadow:0 0 18px rgba(34,197,94,.45)} }
+    .cell.win {
+      border-color: var(--win) !important;
+      animation: winPulse .9s ease-in-out 3;
+    }
+
+    /* Línea de victoria */
+    .strike{
+      position:absolute; left:0; top:0; pointer-events:none; opacity:0;
+      transform-origin:left center;
+      height:6px; border-radius:6px;
+      background: linear-gradient(90deg, var(--accent), var(--win));
+      box-shadow: 0 0 16px rgba(103,232,249,.4);
+      transition: opacity .18s ease;
+    }
+    .strike.show{ opacity:1 }
+
+    /* Botones */
+    .row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+    .btn{border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--txt);
+         padding:10px 14px; border-radius:12px; font-weight:800; cursor:pointer;
+         transition: transform .06s ease, background .12s ease}
+    .btn:active{ transform: translateY(1px) }
+    .btn.primary{ background:linear-gradient(135deg,var(--accent),var(--accent2)); border:none; color:#05121a }
+    .muted{ color:var(--muted); font-size:12px; text-align:center; margin-top:10px }
+
+    .ok{ color:var(--win) } .bad{ color:var(--lose) }
+
+    @media (max-width:480px){
+      .board{ grid-template-columns: repeat(3, 96px); grid-template-rows: repeat(3, 96px); gap:10px }
+      .cell{ font-size:56px; border-radius:14px }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <div class="logo">XO</div>
+        <div>
+          <h1>Tres Rayas IA (minimax + alpha-beta)</h1>
+          <div class="sub">Imbatible con juego perfecto; como humano, tu mejor resultado es empatar.</div>
+        </div>
+      </header>
+
+      <div class="bar">
+        <span id="status">Tu turno: <strong>X</strong></span>
+        <span class="badge">Humano: X</span>
+        <span class="badge">IA: O</span>
+      </div>
+
+      <div class="board-wrap">
+        <div id="board" class="board" aria-label="Tablero de tres en raya" role="grid"></div>
+        <div id="strike" class="strike"></div>
+      </div>
+
+      <div class="row">
+        <button id="reset" class="btn primary">Reiniciar</button>
+        <button id="playX" class="btn">Empiezo Yo (X)</button>
+        <button id="playO" class="btn">Empieza IA (O)</button>
+      </div>
+
+      <div class="muted">Integrado al chatbot por intención del usuario.</div>
+    </div>
+  </div>
+
+  <script>
+    // ===== LÓGICA + EFECTOS UI =====
+    (() => {
+      let human='X', ai='O', board=Array(9).fill(null), over=false;
+      const status=document.getElementById('status');
+      const grid=document.getElementById('board');
+      const wrap=document.querySelector('.board-wrap');
+      const strike=document.getElementById('strike');
+      const resetBtn=document.getElementById('reset');
+      const xBtn=document.getElementById('playX');
+      const oBtn=document.getElementById('playO');
+
+      const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+      // ---- Sonidos (WebAudio, sin archivos)
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      function beep(freq=600, dur=0.06, vol=0.05){
+        try{
+          const o=ctx.createOscillator(); const g=ctx.createGain();
+          o.type='sine'; o.frequency.value=freq; g.gain.value=vol;
+          o.connect(g); g.connect(ctx.destination); o.start();
+          setTimeout(()=>{ g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+dur); o.stop(ctx.currentTime+dur); }, dur*1000);
+        }catch(e){}
+      }
+      const clickSound = () => beep(620, .05, .06);
+      const winSound   = () => { beep(880,.07,.07); setTimeout(()=>beep(1046,.09,.07),100) };
+
+      function draw(popAt=null){
+        grid.innerHTML='';
+        board.forEach((v,i)=>{
+          const b=document.createElement('button');
+          b.className='cell';
+          b.textContent=v||'';
+          if(v) b.dataset.mark=v; else b.removeAttribute('data-mark');
+          b.disabled=!!v||over;
+          if(popAt===i&&v){
+            b.classList.add('pop');
+            b.addEventListener('animationend',()=>b.classList.remove('pop'),{once:true});
+          }
+          b.onclick=()=>humanMove(i);
+          grid.appendChild(b);
+        });
+      }
+
+      function getWinner(b){
+        for(let idx=0; idx<lines.length; idx++){
+          const [a,c,d]=lines[idx];
+          if(b[a]&&b[a]===b[c]&&b[a]===b[d]) return {player:b[a], line:idx};
+        }
+        return b.every(Boolean)?{player:'D', line:null}:null;
+      }
+
+      function highlightWin(lineIdx){
+        if(lineIdx==null) return;
+        // marca celdas
+        const cells=[...grid.children];
+        for(const i of lines[lineIdx]) cells[i].classList.add('win');
+
+        // dibuja línea de victoria (entre centros de primera y última celda)
+        const rectWrap = wrap.getBoundingClientRect();
+        const idxs = lines[lineIdx];
+        const a = cells[idxs[0]].getBoundingClientRect();
+        const c = cells[idxs[2]].getBoundingClientRect();
+        // centros relativos al contenedor
+        const ax = a.left + a.width/2  - rectWrap.left;
+        const ay = a.top  + a.height/2 - rectWrap.top;
+        const cx = c.left + c.width/2  - rectWrap.left;
+        const cy = c.top  + c.height/2 - rectWrap.top;
+
+        const dx = cx - ax, dy = cy - ay;
+        const len = Math.hypot(dx, dy);
+        const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+
+        strike.style.width = `${len}px`;
+        strike.style.left = `${ax}px`;
+        strike.style.top  = `${ay - 3}px`;     // centra grosor
+        strike.style.transform = `rotate(${angle}deg)`;
+        strike.classList.add('show');
+      }
+
+      function clearWin(){
+        strike.classList.remove('show');
+        [...grid.children].forEach(c=>c.classList.remove('win'));
+      }
+
+      function humanMove(i){
+        if(over||board[i]) return;
+        board[i]=human; clickSound();
+        const w=getWinner(board);
+        draw(i);
+        if(w){ return end(w); }
+
+        status.textContent='Turno de la IA…';
+        setTimeout(()=>{
+          const m=bestMove(board);
+          if(m!==-1){ board[m]=ai; clickSound(); }
+          const w2=getWinner(board);
+          draw(m);
+          if(w2){ return end(w2); }
+          status.textContent='Tu turno: X';
+        },130);
+      }
+
+      function end(res){
+        over=true;
+        if(res.player==='D'){
+          status.textContent='¡Empate!';
+          status.className='';
+          return;
+        }
+        // resalta victoria y suena
+        highlightWin(res.line);
+        if(res.player===human){
+          status.textContent='¡Ganaste!';
+          status.className='ok';
+        }else{
+          status.textContent='Gana la IA.';
+          status.className='bad';
+        }
+        winSound();
+      }
+
+      const empties=b=>b.map((v,i)=>v?null:i).filter(i=>i!==null);
+
+      // Minimax con poda α-β
+      function minimax(b,max,depth,alpha,beta){
+        const r=getWinner(b);
+        if(r){
+          if(r.player==='D') return 0;
+          if(r.player===ai) return 10-depth;
+          if(r.player===human) return depth-10;
+        }
+        const moves=empties(b);
+        if(max){
+          let best=-Infinity;
+          for(const m of moves){
+            b[m]=ai;
+            const val=minimax(b,false,depth+1,alpha,beta);
+            b[m]=null; best=Math.max(best,val); alpha=Math.max(alpha,val);
+            if(alpha>=beta) break;
+          }
+          return best;
+        }else{
+          let best= Infinity;
+          for(const m of moves){
+            b[m]=human;
+            const val=minimax(b,true,depth+1,alpha,beta);
+            b[m]=null; best=Math.min(best,val); beta=Math.min(beta,val);
+            if(alpha>=beta) break;
+          }
+          return best;
+        }
+      }
+
+      function bestMove(b){
+        let best=-Infinity,move=-1;
+        for(const m of empties(b)){
+          b[m]=ai; const s=minimax(b,false,0,-Infinity,Infinity); b[m]=null;
+          if(s>best){best=s; move=m;}
+        }
+        return move;
+      }
+
+      function reset(first='X'){
+        human=first; ai=(first==='X')?'O':'X'; board=Array(9).fill(null); over=false;
+        status.className=''; status.textContent=(first==='X')?'Tu turno: X':'Turno inicial de la IA…';
+        clearWin(); draw();
+        if(first==='O'){
+          setTimeout(()=>{
+            const m=bestMove(board); board[m]=ai; clickSound(); draw(m);
+            status.textContent='Tu turno: X';
+          },120);
+        }
+      }
+
+      resetBtn.onclick=()=>reset(human);
+      xBtn.onclick=()=>reset('X');
+      oBtn.onclick=()=>reset('O');
+
+      draw();
+    })();
+  </script>
+</body>
+</html>
+

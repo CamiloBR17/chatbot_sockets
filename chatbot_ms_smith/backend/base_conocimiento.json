@@ -1,0 +1,44 @@
+{
+  "intenciones": [
+    {
+      "nombre": "saludo",
+      "patrones": ["hola", "buenos dias", "buenas tardes", "buenas noches", "hey", "saludos"],
+      "respuestas": [
+        "¡Hola! Soy MS.SMITH 🤖, tu asistente. ¿En qué te ayudo hoy?",
+        "¡Qué gusto verte! ¿Platicamos o jugamos Tres Rayas?",
+        "Hola 👋. Puedo abrir el juego si escribes: 'jugar tres rayas'."
+      ]
+    },
+    {
+      "nombre": "despedida",
+      "patrones": ["adios", "adiós", "hasta luego", "nos vemos", "bye"],
+      "respuestas": [
+        "¡Hasta luego! 👋 Vuelve pronto.",
+        "Adiós, que tengas un gran día 💫",
+        "Fue un gusto conversar contigo. ¡Nos vemos!"
+      ]
+    },
+    {
+      "nombre": "juego_tres_rayas",
+      "patrones": ["jugar tres rayas", "tres en raya", "tic tac toe", "abrir juego"],
+      "respuestas": [
+        "🎮 ¡Perfecto! Abriendo el juego de Tres Rayas…",
+        "¿Listo para retar a la IA? 😎 Abriendo el juego…",
+        "¡Vamos a jugar! Abriendo el tablero…"
+      ]
+    },
+    {
+      "nombre": "informacion",
+      "patrones": ["quien eres", "qué eres", "que puedes hacer", "que sabes hacer"],
+      "respuestas": [
+        "Soy MS.SMITH, un chatbot del curso *Sistemas Basados en el Conocimiento* 🧠",
+        "Puedo conversar, ayudarte con dudas y abrir un juego de Tres Rayas con IA 🎮"
+      ]
+    }
+  ],
+  "respuestas_genericas": [
+    "Interesante 🤔, cuéntame más.",
+    "No estoy seguro de haber entendido. ¿Puedes explicarlo un poco más?",
+    "Hmm… eso suena bien. Dame más contexto, por favor."
+  ]
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tres Rayas — IA (Minimax)</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tres_rayas.css') }}">
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <div class="logo">XO</div>
+        <div>
+          <h1>Tres Rayas IA (minimax + alpha-beta)</h1>
+          <div class="sub">Imbatible con juego perfecto; como humano, tu mejor resultado es empatar.</div>
+        </div>
+      </header>
+
+      <div class="bar">
+        <span id="status">Tu turno: <strong>X</strong></span>
+        <span class="badge">Humano: X</span>
+        <span class="badge">IA: O</span>
+      </div>
+
+      <div class="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="Tablero 3x3">
+          <button class="cell"></button><button class="cell"></button><button class="cell"></button>
+          <button class="cell"></button><button class="cell"></button><button class="cell"></button>
+          <button class="cell"></button><button class="cell"></button><button class="cell"></button>
+        </div>
+        <div id="strike" class="strike"></div>
+      </div>
+
+      <div class="row">
+        <button id="reset" class="btn primary">Reiniciar</button>
+        <button id="playX" class="btn">Empiezo Yo (X)</button>
+        <button id="playO" class="btn">Empieza IA (O)</button>
+      </div>
+
+      <div class="muted">Integrado al chatbot por intención del usuario.</div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/tres_rayas.js') }}"></script>
+</body>
+</html>

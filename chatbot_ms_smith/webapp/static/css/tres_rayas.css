@@ -1,0 +1,92 @@
+:root{
+  --ui:#0b0f19; --card:#0e1626; --chat:#0c1222;
+  --line:#1e2a46; --txt:#eaf0f8; --muted:#9fb2c7;
+  --accent:#67e8f9; --accent2:#a78bfa; --win:#22c55e; --lose:#f87171;
+  --x:#f9fafb; --o:#f87171;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  font-family: ui-sans-serif, system-ui, Segoe UI, Inter, Roboto, Arial;
+  color:var(--txt);
+  background:
+    radial-gradient(800px 600px at 10% 0%, #131a31 0%, transparent 60%),
+    radial-gradient(900px 700px at 100% 0%, #121735 0%, transparent 60%),
+    linear-gradient(180deg, #0a0f1c 0%, var(--ui) 100%);
+}
+.wrap{min-height:100%;display:grid;place-items:center;padding:24px}
+.card{
+  width:min(860px,95vw); border:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  border-radius:18px; padding:18px 18px 22px;
+  box-shadow:0 18px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+  backdrop-filter: blur(8px);
+}
+header{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.logo{
+  width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  color:#08141c;font-weight:900;background:linear-gradient(135deg,var(--accent), var(--accent2));
+  box-shadow:0 10px 24px rgba(103,232,249,.25)
+}
+h1{margin:0;font-size:clamp(18px,2.4vw,22px)}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.badge{border:1px solid var(--line);background:rgba(255,255,255,.06);
+  padding:6px 10px;border-radius:999px;color:var(--muted);font-size:13px}
+#status{font-weight:700}
+
+.board-wrap{position:relative;display:grid;place-items:center}
+.board{
+  margin:14px auto 8px; display:grid;
+  grid-template-columns: repeat(3, 130px); grid-template-rows: repeat(3, 130px);
+  gap:14px; justify-content:center;
+}
+.cell{
+  border-radius:18px; border:1px solid var(--line);
+  background: linear-gradient(180deg, var(--card), var(--chat));
+  display:grid; place-items:center;
+  font-size:68px; font-weight:900; letter-spacing:1px;
+  cursor:pointer; user-select:none;
+  box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
+  transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease, color .25s ease;
+}
+.cell:hover{ transform: translateY(-2px); border-color:var(--accent); box-shadow:0 16px 28px rgba(103,232,249,.18)}
+.cell:disabled{ opacity:.9; cursor:default; transform:none; box-shadow:none }
+
+.cell[data-mark="X"]{ color: var(--x); text-shadow: 0 0 10px rgba(255,255,255,.35); }
+.cell[data-mark="O"]{ color: var(--o); text-shadow: 0 0 12px rgba(248,113,113,.35); }
+
+@keyframes popIn { 0%{transform:scale(.60);opacity:0;filter:brightness(1.2)}
+                   60%{transform:scale(1.12);opacity:1}
+                   85%{transform:scale(.98)}
+                   100%{transform:scale(1)} }
+.cell.pop{ animation: popIn .22s ease-out; }
+
+@keyframes winPulse { 0%,100%{ box-shadow:0 0 0 rgba(34,197,94,0)}
+                      50%{ box-shadow:0 0 18px rgba(34,197,94,.45)} }
+.cell.win{ border-color:var(--win)!important; animation: winPulse .9s ease-in-out 3; }
+
+.strike{
+  position:absolute; left:0; top:0; pointer-events:none; opacity:0;
+  transform-origin:left center;
+  height:6px; border-radius:6px;
+  background: linear-gradient(90deg, var(--accent), var(--win));
+  box-shadow: 0 0 16px rgba(103,232,249,.4);
+  transition: opacity .18s ease;
+}
+.strike.show{ opacity:1 }
+
+.row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.btn{border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--txt);
+     padding:10px 14px; border-radius:12px; font-weight:800; cursor:pointer;
+     transition: transform .06s ease, background .12s ease}
+.btn:active{ transform: translateY(1px) }
+.btn.primary{ background:linear-gradient(135deg,var(--accent),var(--accent2)); border:none; color:#05121a }
+.muted{ color:var(--muted); font-size:12px; text-align:center; margin-top:10px }
+
+.ok{ color:var(--win) } .bad{ color:var(--lose) }
+
+@media (max-width:480px){
+  .board{ grid-template-columns: repeat(3, 96px); grid-template-rows: repeat(3, 96px); gap:10px }
+  .cell{ font-size:56px; border-radius:14px }
+}
