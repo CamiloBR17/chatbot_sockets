@@ -1,0 +1,28 @@
+{
+  "intenciones": [
+    {
+      "nombre": "saludo",
+      "patrones": ["hola","buenos dias","buenas tardes","hey","hello","que tal"],
+      "respuestas": ["¡Hola! Soy MS.SMITH 😊 ¿En qué te ayudo hoy?"]
+    },
+    {
+      "nombre": "despedida",
+      "patrones": ["gracias","adios","hasta luego","nos vemos"],
+      "respuestas": ["¡Con gusto! 👋"]
+    },
+    {
+      "nombre": "ayuda",
+      "patrones": ["ayuda","que puedes hacer","como funcionas"],
+      "respuestas": [
+        "Puedo conversar, resolver cálculos (ej. 12*(3+5)) y abrir juegos: 'jugar tres rayas' o 'juguemos ajedrez'."
+      ]
+    },
+    {
+      "nombre": "juegos",
+      "patrones": ["tres rayas","tres en raya","tic tac toe","ajedrez","chess"],
+      "respuestas": [
+        "Escribe: 'jugar tres rayas' o 'juguemos ajedrez' y los abro."
+      ]
+    }
+  ]
+}

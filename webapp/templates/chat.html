@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>MS.SMITH — Asistente</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header class="head">
+        <img class="avatar" src="{{ url_for('static', filename='img/avatar.gif') }}" alt="avatar animado">
+        <div>
+          <h1>MS.SMITH</h1>
+          <div class="sub">Asistente Virtual IA (tema claro)</div>
+        </div>
+      </header>
+
+      <div id="chat" class="chat"></div>
+
+      <div class="bar">
+        <input id="msg" type="text" placeholder="Escribe aquí…"/>
+        <button id="sendBtn">Enviar</button>
+      </div>
+
+      <div class="hint">
+        Prueba: <code>hola</code>, <code>12*(3+5)</code>, <code>jugar tres rayas</code>, <code>juguemos ajedrez</code>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+</body>
+</html>

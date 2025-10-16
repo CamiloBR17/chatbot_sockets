@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ajedrez (Lite — sin dependencias)</title>
+<style>
+  :root{ --panel:#ffffff; --ink:#0f172a; --muted:#64748b; --border:#e5e7eb; --accent:#2563eb; }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:Inter, system-ui, Segoe UI, Arial; color:var(--ink);
+    background: radial-gradient(900px 600px at 0% 0%, #e6f2ff 0%, transparent 60%),
+                radial-gradient(900px 700px at 100% 0%, #eaf7f2 0%, transparent 60%), #f6f8fc;
+  }
+  .shell{min-height:100vh; display:flex; align-items:flex-start; justify-content:center; padding:32px}
+  .card{width:min(1100px,96vw); background:#fff; border:1px solid var(--border);
+        border-radius:16px; padding:18px 20px; box-shadow:0 12px 36px rgba(0,0,0,.08)}
+  .row{display:flex; gap:28px; flex-wrap:wrap}
+  h2{margin:.2rem 0 .2rem 0}
+  .sub{color:var(--muted); margin:0 0 14px 0}
+  .board{
+    width:520px; height:520px; border-radius:12px; overflow:hidden; user-select:none;
+    display:grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+    box-shadow: inset 0 0 0 1px #d8dee9;
+  }
+  .sq{ display:flex; align-items:center; justify-content:center; font-size:42px; cursor:pointer;
+       transition: background .12s ease, box-shadow .12s ease; }
+  .dark{ background:#7fa66a; } .light{ background:#f1f5ee; }
+  .sq.sel{ outline:3px solid #60a5fa; outline-offset:-3px }
+  .sq.move{ box-shadow: inset 0 0 0 3px rgba(16,185,129,.9) }
+  .panel{flex:1; min-width:280px; border:1px solid var(--border); border-radius:12px;
+         padding:14px 16px; background:linear-gradient(180deg,#fff,#fafafa)}
+  .buttons button{
+    margin:4px 6px 0 0; padding:8px 12px; border:0; border-radius:10px; color:#fff; font-weight:700; cursor:pointer;
+    background:linear-gradient(135deg, var(--accent), #5fa4ff);
+  }
+  .buttons button.secondary{ background:linear-gradient(135deg,#64748b,#94a3b8) }
+  select{ padding:6px 10px; border:1px solid var(--border); border-radius:10px }
+  .status{ font-weight:700; margin:.4rem 0 1rem 0 }
+  .hint{ color:var(--muted); font-size:14px }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <div class="card">
+      <h2>♟️ Ajedrez (Minimax + α-β, versión local)</h2>
+      <p class="sub">Haz clic en una pieza y luego en su destino. Las casillas válidas se resaltan. (Sin enroque/en-passant; promoción a dama).</p>
+      <div class="row">
+        <div id="board" class="board" aria-label="Tablero de ajedrez"></div>
+        <div class="panel">
+          <div id="status" class="status">Tu turno con blancas.</div>
+          <div class="buttons">
+            <button id="btn-undo">↩️ Deshacer</button>
+            <button id="btn-reset" class="secondary">🔄 Reiniciar</button>
+          </div>
+          <p style="margin:10px 0 6px 0">Lado humano:</p>
+          <div class="buttons">
+            <button id="btn-w">Yo juego Blancas</button>
+            <button id="btn-b">Yo juego Negras</button>
+          </div>
+          <p style="margin:12px 0 6px 0">Profundidad IA:
+            <select id="depth">
+              <option>2</option><option selected>3</option><option>4</option>
+            </select>
+          </p>
+          <p class="hint">Si va lento, baja a 2.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ===== Ajedrez Lite — motor y UI sin dependencias ===== */
+
+const AJE = (() => {
+  const EMPTY=null; let B=[]; let turn='w'; let human='w'; let depthAI=3; let history=[];
+  let boardEl, statusEl, selected=null, legalSel=[];
+
+  const U = { w:{p:'♙',n:'♘',b:'♗',r:'♖',q:'♕',k:'♔'}, b:{p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'} };
+  const VAL={p:1,n:3,b:3,r:5,q:9,k:0};
+  const opp=c=> c==='w'?'b':'w';
+  const inside=(r,c)=> r>=0&&r<8&&c>=0&&c<8;
+  const clone=t=> t.map(row=>row.map(p=> p?{...p}:null));
+
+  function start(){
+    B=Array.from({length:8}, _=> Array(8).fill(EMPTY));
+    const back=['r','n','b','q','k','b','n','r'];
+    for(let c=0;c<8;c++){
+      B[7][c]={type:back[c],color:'w'}; B[6][c]={type:'p',color:'w'};
+      B[1][c]={type:'p',color:'b'};    B[0][c]={type:back[c],color:'b'};
+    }
+    turn='w'; history=[]; selected=null; legalSel=[];
+  }
+  const kingSq=(color,T=B)=>{ for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=T[r][c]; if(p&&p.type==='k'&&p.color===color) return [r,c];} return null; };
+
+  /* ---------- Ataques pseudo-legales (sin filtrar por jaque) ---------- */
+  function isSquareAttacked(T, r, c, byColor){
+    // Peones
+    const d = byColor==='w' ? -1 : 1;
+    for(const dc of [-1,1]){
+      const rr=r+d, cc=c+dc;
+      if(inside(rr,cc) && T[rr][cc] && T[rr][cc].color===byColor && T[rr][cc].type==='p') return true;
+    }
+    // Caballos
+    for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){
+      const rr=r+dr, cc=c+dc;
+      const q=inside(rr,cc)?T[rr][cc]:null;
+      if(q && q.color===byColor && q.type==='n') return true;
+    }
+    // Deslizantes: alfiles/torres/reinas
+    const rays = [
+      [1,0],[-1,0],[0,1],[0,-1], // ortogonales
+      [1,1],[1,-1],[-1,1],[-1,-1] // diagonales
+    ];
+    for(let i=0;i<rays.length;i++){
+      const [dr,dc]=rays[i];
+      let rr=r+dr, cc=c+dc;
+      while(inside(rr,cc)){
+        const q=T[rr][cc];
+        if(q){
+          if(q.color===byColor){
+            if((i<4 && (q.type==='r'||q.type==='q')) || (i>=4 && (q.type==='b'||q.type==='q'))) return true;
+          }
+          break;
+        }
+        rr+=dr; cc+=dc;
+      }
+    }
+    // Rey adyacente
+    for(const dr of [-1,0,1]) for(const dc of [-1,0,1]){
+      if(!dr && !dc) continue;
+      const rr=r+dr, cc=c+dc, q=inside(rr,cc)?T[rr][cc]:null;
+      if(q && q.color===byColor && q.type==='k') return true;
+    }
+    return false;
+  }
+  const inCheck=(color,T=B)=>{ const k=kingSq(color,T); if(!k) return false; return isSquareAttacked(T,k[0],k[1],opp(color)); };
+
+  /* ---------- Generación pseudo-legal ---------- */
+  function genPseudo(r,c,T=B){
+    const p=T[r][c]; if(!p) return [];
+    const list=[]; const color=p.color;
+    const push=(r2,c2,promo=false)=> list.push({r,c,r2,c2,promo});
+
+    const dir=(color==='w'?-1:1);
+    if(p.type==='p'){
+      if(inside(r+dir,c) && !T[r+dir][c]){ // avanzar
+        if((color==='w'&&r+dir===0)||(color==='b'&&r+dir===7)) push(r+dir,c,true); else push(r+dir,c,false);
+        const sr=color==='w'?6:1;
+        if(r===sr && !T[r+2*dir][c] && !T[r+dir][c]) push(r+2*dir,c,false);
+      }
+      for(const dc of [-1,1]){ // captura
+        const rr=r+dir, cc=c+dc;
+        if(inside(rr,cc) && T[rr][cc] && T[rr][cc].color!==color){
+          if((color==='w'&&rr===0)||(color==='b'&&rr===7)) push(rr,cc,true); else push(rr,cc,false);
+        }
+      }
+    }
+    if(p.type==='n'){
+      for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){
+        const rr=r+dr,cc=c+dc;
+        if(inside(rr,cc) && (!T[rr][cc] || T[rr][cc].color!==color)) push(rr,cc,false);
+      }
+    }
+    if(p.type==='b' || p.type==='r' || p.type==='q'){
+      const dirs=[];
+      if(p.type!=='b') dirs.push([1,0],[-1,0],[0,1],[0,-1]);
+      if(p.type!=='r') dirs.push([1,1],[1,-1],[-1,1],[-1,-1]);
+      for(const [dr,dc] of dirs){
+        let rr=r+dr, cc=c+dc;
+        while(inside(rr,cc)){
+          if(!T[rr][cc]) push(rr,cc,false);
+          else{ if(T[rr][cc].color!==color) push(rr,cc,false); break; }
+          rr+=dr; cc+=dc;
+        }
+      }
+    }
+    if(p.type==='k'){
+      for(const dr of [-1,0,1]) for(const dc of [-1,0,1]){
+        if(!dr&&!dc) continue;
+        const rr=r+dr, cc=c+dc;
+        if(inside(rr,cc) && (!T[rr][cc] || T[rr][cc].color!==color)) push(rr,cc,false);
+      }
+    }
+    return list;
+  }
+
+  /* ---------- Jugadas legales (filtrado por jaque usando ataques) ---------- */
+  function movesFor(r,c,T=B){
+    const color=T[r][c]?.color; if(!color) return [];
+    const pseudo = genPseudo(r,c,T);
+    const legal=[];
+    for(const m of pseudo){
+      const snap=clone(T);
+      snap[m.r2][m.c2]={type:m.promo?'q':snap[m.r][m.c].type, color: color};
+      snap[m.r][m.c]=EMPTY;
+      // localizar rey del color tras mover:
+      let kr,kc;
+      if(snap[m.r2][m.c2].type==='k'){ kr=m.r2; kc=m.c2; }
+      else { const k=kingSq(color,snap); kr=k[0]; kc=k[1]; }
+      if(!isSquareAttacked(snap, kr, kc, opp(color))) legal.push(m);
+    }
+    return legal;
+  }
+  function allMoves(color,T=B){
+    const res=[]; for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+      const p=T[r][c]; if(p&&p.color===color) res.push(...movesFor(r,c,T));
+    } return res;
+  }
+
+  /* ---------- Evaluación + Minimax ---------- */
+  function applyOn(T,m){ const src=T[m.r][m.c]; T[m.r2][m.c2]={type:m.promo?'q':src.type,color:src.color}; T[m.r][m.c]=EMPTY; }
+  const saveSnap=()=> history.push({T:clone(B), t:turn});
+  const undo=()=>{ if(!history.length) return; const s=history.pop(); B=s.T; turn=s.t; selected=null; legalSel=[]; draw(); upd(); };
+
+  function evalPos(T=B){
+    let s=0; for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+      const p=T[r][c]; if(!p) continue;
+      s += (p.color==='w'? 1 : -1) * (VAL[p.type] + movesFor(r,c,T).length*0.01);
+    } return s;
+  }
+  function minimax(T, side, d, alpha, beta){
+    const ms=allMoves(side,T);
+    if(d===0 || ms.length===0){
+      if(ms.length===0) return [ inCheck(side,T) ? (side==='w'?-999:999) : 0, null ];
+      return [evalPos(T), null];
+    }
+    let best=null;
+    if(side==='w'){
+      let maxE=-Infinity;
+      for(const m of ms){
+        const snap=clone(T); applyOn(snap,m);
+        const [e]=minimax(snap,'b',d-1,alpha,beta);
+        if(e>maxE){ maxE=e; best=m; } alpha=Math.max(alpha,e); if(beta<=alpha) break;
+      } return [maxE,best];
+    }else{
+      let minE=Infinity;
+      for(const m of ms){
+        const snap=clone(T); applyOn(snap,m);
+        const [e]=minimax(snap,'w',d-1,alpha,beta);
+        if(e<minE){ minE=e; best=m; } beta=Math.min(beta,e); if(beta<=alpha) break;
+      } return [minE,best];
+    }
+  }
+  function aiMove(){
+    const ai=opp(human); if(turn!==ai) return;
+    const [,m]=minimax(B,ai,depthAI,-Infinity,Infinity);
+    if(m){ saveSnap(); applyOn(B,m); turn=opp(turn); draw(); upd(); }
+  }
+
+  /* ---------- UI ---------- */
+  function draw(){
+    boardEl.innerHTML='';
+    for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+      const d=document.createElement('div');
+      d.className='sq '+((r+c)%2?'dark':'light');
+      d.dataset.r=r; d.dataset.c=c;
+      const p=B[r][c]; if(p) d.textContent=U[p.color][p.type];
+      if(selected && selected.r===r && selected.c===c) d.classList.add('sel');
+      if(legalSel.some(m=>m.r2===r && m.c2===c)) d.classList.add('move');
+      d.addEventListener('click', onSquare, {passive:true});
+      boardEl.appendChild(d);
+    }
+  }
+  function onSquare(e){
+    const r=+e.currentTarget.dataset.r, c=+e.currentTarget.dataset.c, p=B[r][c];
+    if(!selected){
+      if(p && p.color===human && turn===human){ selected={r,c}; legalSel=movesFor(r,c); draw(); }
+      return;
+    }
+    const mv=legalSel.find(m=> m.r2===r && m.c2===c);
+    if(mv){
+      saveSnap(); applyOn(B,mv); turn=opp(turn);
+      selected=null; legalSel=[]; draw(); upd(); setTimeout(aiMove, 80); return;
+    }
+    if(p && p.color===human && turn===human){ selected={r,c}; legalSel=movesFor(r,c); draw(); }
+    else { selected=null; legalSel=[]; draw(); }
+  }
+  function upd(){
+    const ms=allMoves(turn);
+    let txt="Turno de "+(turn==='w'?'blancas.':'negras.');
+    if(ms.length===0) txt = inCheck(turn)?("Jaque mate. "+(turn==='w'?'Ganan negras.':'Ganan blancas.')):"Tablas.";
+    statusEl.textContent=txt;
+  }
+
+  function init({board,status}){ boardEl=board; statusEl=status; start(); draw(); upd(); }
+  function reset(){ start(); draw(); upd(); }
+  function setDepth(v){ depthAI=parseInt(v,10)||3; }
+  function humanPlays(c){ human=(c==='b'?'b':'w'); reset(); if(human==='b') setTimeout(aiMove,120); }
+
+  return { init, reset, setDepth, humanPlays, undo };
+})();
+
+/* Bindings */
+document.addEventListener('DOMContentLoaded', () => {
+  const board=document.getElementById('board'), status=document.getElementById('status');
+  AJE.init({board,status});
+  document.getElementById('btn-undo').onclick = () => AJE.undo();
+  document.getElementById('btn-reset').onclick = () => AJE.reset();
+  document.getElementById('btn-w').onclick = () => AJE.humanPlays('w');
+  document.getElementById('btn-b').onclick = () => AJE.humanPlays('b');
+  document.getElementById('depth').onchange = e => AJE.setDepth(e.target.value);
+});
+</script>
+</body>
+</html>
